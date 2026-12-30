@@ -5,6 +5,7 @@ Rewriting descriptions changes whether the model uses a tool and which arguments
 """
 
 import json
+import random
 from functools import cache
 from pathlib import Path
 
@@ -77,3 +78,22 @@ def get_lecture_summary(lecture: int) -> str:
         available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
         return f"Key points for Lecture {lecture:02d} are not available yet. Available sessions: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
+
+
+def make_quiz(lecture: int) -> str:
+    """Pick one random glossary term from the specified session and return a review question and its answer.
+
+    Use when the learner asks for a quiz, a review question, or practice on a session,
+    such as "Give me one review question from Lecture 02".
+    Put the session number (an integer starting at 1) in lecture.
+    """
+    glossary = load_glossary()
+    terms = [e for e in glossary if e["lecture"] == lecture]
+    if not terms:
+        available = ", ".join(f"{n:02d}" for n in sorted({e["lecture"] for e in glossary}))
+        return f"There are no glossary terms for Lecture {lecture:02d}. Sessions with terms: {available}"
+    entry = random.choice(terms)
+    return json.dumps(
+        {"question": f"What does {entry['term']} mean?", "answer": entry["definition"]},
+        ensure_ascii=False,
+    )
